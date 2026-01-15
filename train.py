@@ -23,7 +23,7 @@ optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate)
 criterion = nn.CrossEntropyLoss()
 
 ## read BTC-USD_news_with_price.json
-with open('BTC-USD_news_with_price.json', 'r') as f:
+with open('input-data/BTC-USD_news_with_price.json', 'r') as f:
     training = json.load(f)
 
 ## Generate our features and labels
@@ -31,10 +31,31 @@ features = []
 labels = []
 
 for item in training:
+    # Extract time features with fallback for older data
+    day_of_week = item.get('day_of_week', 'Unknown')
+    hour_of_day = item.get('hour_of_day', 12)
+
+    # Categorize time of day
+    if 0 <= hour_of_day < 6:
+        time_period = "Early Morning"
+    elif 6 <= hour_of_day < 12:
+        time_period = "Morning"
+    elif 12 <= hour_of_day < 17:
+        time_period = "Afternoon"
+    elif 17 <= hour_of_day < 21:
+        time_period = "Evening"
+    else:
+        time_period = "Night"
+
+
     features.append(
-        "\n".join([f"Price: {item['price']}",
+        "\n".join([
+        f"Day: {day_of_week}",
+        f"Time: {time_period} ({hour_of_day}:00)",
+        f"Price: {item['price']}",
         f"Headline: {item['title']}",
-        f"Summary: {item['summary']}"])
+        f"Summary: {item['summary']}"
+        ])
     )
 
     ## Generate labels based on percentage change

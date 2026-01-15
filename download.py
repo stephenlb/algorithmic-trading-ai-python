@@ -10,7 +10,7 @@ def main():
 ## Download BTC-USD historical data from Yahoo Finance
 ## Minute resolution data for the last 60 days
 def download_ticker():
-    with open('BTC-USD_historical_data.json', 'r') as f:
+    with open('input-data/BTC-USD_historical_data.json', 'r') as f:
         existing_data = json.load(f)
 
     data = yf.download(tickers='BTC-USD', period='1mo', interval='5m')
@@ -24,14 +24,14 @@ def download_ticker():
             close[kj] = existing_data[kj]
     
     ## Save to file
-    with open('BTC-USD_historical_data.json', 'w') as f:
+    with open('input-data/BTC-USD_historical_data.json', 'w') as f:
         json.dump(close, f, indent=4)
 
 ## Download BTC-USD news from Yahoo Finance
 def download_news():
     ## Load existing news to avoid duplicates
     news = []
-    with open('BTC-USD_news.json', 'r') as f:
+    with open('input-data/BTC-USD_news.json', 'r') as f:
         news = json.load(f)
 
     ## Download News for BTC-USD from Yahoo Finance
@@ -39,7 +39,7 @@ def download_news():
     if new_news is None: new_news = []
     news += new_news
 
-    with open('BTC-USD_news.json', 'w') as f:
+    with open('input-data/BTC-USD_news.json', 'w') as f:
         json.dump(news, f, indent=4)
 
 ## Prepare data for training
@@ -47,9 +47,9 @@ def prepare_data():
     output = []
 
     ## Load data from files
-    with open('BTC-USD_historical_data.json', 'r') as f:
+    with open('input-data/BTC-USD_historical_data.json', 'r') as f:
         ticker = json.load(f)
-    with open('BTC-USD_news.json', 'r') as f:
+    with open('input-data/BTC-USD_news.json', 'r') as f:
         news = json.load(f)
 
     ## Augment with Pricing data
@@ -59,7 +59,12 @@ def prepare_data():
         pubDate = item['content']['pubDate']
 
         ## Convert pubDate to unix timestamp
-        pubDate_ts = int(datetime.datetime.strptime(pubDate, '%Y-%m-%dT%H:%M:%SZ').timestamp())
+        pub_datetime = datetime.datetime.strptime(pubDate, '%Y-%m-%dT%H:%M:%SZ')
+        pubDate_ts = int(pub_datetime.timestamp())
+
+        ## Extract time features
+        day_of_week = pub_datetime.strftime('%A')  # e.g., "Monday", "Tuesday"
+        hour_of_day = pub_datetime.hour  # 0-23
 
         # Round down to nearest 5 minutes
         index = pubDate_ts - (pubDate_ts % 300)  
@@ -81,9 +86,11 @@ def prepare_data():
             'summary': summary,
             'pubDate': pubDate,
             'pubDate_ts': pubDate_ts,
+            'day_of_week': day_of_week,
+            'hour_of_day': hour_of_day,
         })
 
-    with open('BTC-USD_news_with_price.json', 'w') as f:
+    with open('input-data/BTC-USD_news_with_price.json', 'w') as f:
         json.dump(output, f, indent=4)
 
 if __name__ == "__main__": main()
